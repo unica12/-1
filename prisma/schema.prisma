@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeadStatus {
+  COLLECTING
+  QUALIFIED
+  DISQUALIFIED
+}
+
+enum ConversationRole {
+  USER
+  ASSISTANT
+}
+
+model User {
+  id            String         @id @default(uuid())
+  telegramId    BigInt         @unique
+  username      String?
+  firstName     String?
+  lastName      String?
+  activeLeadId  String?
+  leads         Lead[]
+  conversations Conversation[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([telegramId])
+}
+
+model Lead {
+  id            String      @id @default(uuid())
+  userId        String
+  status        LeadStatus  @default(COLLECTING)
+  name          String?
+  phone         String?
+  serviceNeeded String?
+  intentScore   Float?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Conversation {
+  id        String             @id @default(uuid())
+  userId    String
+  role      ConversationRole
+  content   String
+  createdAt DateTime           @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+}
